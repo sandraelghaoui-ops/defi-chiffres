@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu Interactif : Le Défi des 7 Chiffres</title>
+    <!-- Tailwind CSS pour un design ultra-moderne -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"Space Grotesk"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            900: '#0c4a6e',
+                        },
+                        accent: {
+                            emerald: '#10b981',
+                            amber: '#f59e0b',
+                            rose: '#f43f5e',
+                            indigo: '#6366f1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animations de transition */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Style spécial pour les cases de saisie de chiffres */
+        .digit-box {
+            transition: all 0.2s ease;
+        }
+        .digit-box:focus {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+            border-color: #6366f1;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col justify-between overflow-x-hidden selection:bg-indigo-500/30">
+
+    <!-- Header d'ambiance -->
+    <header class="border-b border-slate-800/80 bg-slate-900/40 backdrop-blur-md px-6 py-4">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600/10 text-indigo-400 p-2 rounded-xl border border-indigo-500/20">
+                    <i class="fa-solid fa-brain text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-white text-base md:text-lg tracking-tight">Le Défi des 7 Chiffres</h1>
+                    <p class="text-xs text-slate-400">Expérience interactive sur la surcharge cognitive</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs bg-slate-800 text-slate-300 px-3 py-1 rounded-full font-semibold border border-slate-700/60">
+                    Mémoire de travail limitée
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Zone principale du Jeu -->
+    <main class="flex-1 flex flex-col items-center justify-center p-4 md:p-8 max-w-4xl w-full mx-auto">
+        <div class="w-full bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 md:p-8 shadow-2xl backdrop-blur-sm relative overflow-hidden">
+            
+            <!-- Décoration d'arrière-plan lumineuse -->
+            <div class="absolute -top-24 -left-24 w-48 h-48 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- ECRAN 1 : ACCUEIL / CONFIGURATION -->
+            <div id="screen-start" class="fade-in space-y-6 text-center py-6">
+                <div class="inline-flex p-4 bg-indigo-600/10 border border-indigo-500/20 rounded-full text-indigo-400 text-4xl mb-2">
+                    <i class="fa-solid fa-gamepad"></i>
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">Prêt à tester vos limites ?</h2>
+                    <p class="text-slate-400 max-w-lg mx-auto text-sm md:text-base">
+                        Une séquence de chiffres va s'afficher brièvement à l'écran. Votre objectif est de la mémoriser puis de la restituer sans faute. Le défi se corse à chaque niveau !
+                    </p>
+                </div>
+
+                <div class="bg-slate-950/50 p-4 rounded-xl border border-slate-800/80 max-w-md mx-auto space-y-3 text-left">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider"><i class="fa-solid fa-gears text-indigo-400 mr-1.5"></i>Paramètres du jeu</h4>
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs text-slate-300">Niveau de départ (Nb. de chiffres) :</label>
+                        <select id="start-digits" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option value="3">3 chiffres (Facile)</option>
+                            <option value="5" selected>5 chiffres (Moyen)</option>
+                            <option value="7">7 chiffres (Difficile)</option>
+                            <option value="9">9 chiffres (Expert)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs text-slate-300">Temps d'affichage par chiffre :</label>
+                        <select id="digit-duration" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option value="800">0.8 seconde (Rapide)</option>
+                            <option value="1200" selected>1.2 seconde (Standard)</option>
+                            <option value="2000">2.0 secondes (Lent)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button onclick="startGame()" class="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-550 text-white font-bold rounded-xl transition-all shadow-lg hover:shadow-indigo-600/20 hover:scale-[1.02] active:scale-[0.98] text-sm flex items-center gap-2 mx-auto">
+                        Commencer le défi <i class="fa-solid fa-play"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ECRAN 2 : COMPTE À REBOURS AVANT LE NIVEAU -->
+            <div id="screen-countdown" class="hidden fade-in text-center py-12 space-y-6">
+                <div class="text-xs text-indigo-400 font-bold uppercase tracking-widest" id="countdown-level-indicator">NIVEAU 1</div>
+                <p class="text-slate-400 text-sm">Préparez-vous à mémoriser...</p>
+                <div id="countdown-number" class="text-8xl font-black text-indigo-500 animate-pulse font-mono">3</div>
+            </div>
+
+            <!-- ECRAN 3 : AFFICHAGE DU NOMBRE À MÉMORISER -->
+            <div id="screen-memorize" class="hidden fade-in text-center py-12 space-y-8">
+                <div class="flex justify-between items-center max-w-md mx-auto text-xs text-slate-400">
+                    <span class="font-mono">Chiffres à mémoriser : <strong id="mem-count" class="text-white">5</strong></span>
+                    <span class="font-mono" id="mem-speed-badge">Vitesse : 1.2s</span>
+                </div>
+                
+                <!-- Zone d'affichage géante des chiffres -->
+                <div class="min-h-[140px] flex items-center justify-center">
+                    <div id="giant-digit" class="text-9xl font-black text-white tracking-widest font-mono scale-95 transition-all duration-100">
+                        -
+                    </div>
+                </div>
+
+                <!-- Barre de progression visuelle du temps restant -->
+                <div class="max-w-md mx-auto h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="memorize-progress" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 w-full transition-all duration-100 ease-linear"></div>
+                </div>
+                <p class="text-xs text-slate-500 italic">Concentrez-vous sur chaque chiffre qui défile.</p>
+            </div>
+
+            <!-- ECRAN 4 : SAISIE DE LA RÉPONSE -->
+            <div id="screen-input" class="hidden fade-in space-y-6 py-4">
+                <div class="text-center space-y-2">
+                    <span class="text-xs font-bold text-indigo-400 uppercase tracking-widest"><i class="fa-solid fa-keyboard mr-1"></i> À vous de jouer</span>
+                    <h3 class="text-2xl font-bold text-white">Saisissez la séquence exacte</h3>
+                    <p class="text-xs text-slate-400">Utilisez votre clavier physique ou le pavé numérique à l'écran</p>
+                </div>
+
+                <!-- Input des chiffres masqués/visuels -->
+                <div class="flex justify-center gap-2 py-4 overflow-x-auto max-w-full" id="input-boxes-container">
+                    <!-- Généré dynamiquement en JS -->
+                </div>
+
+                <!-- Pavé tactile virtuel -->
+                <div class="max-w-xs mx-auto grid grid-cols-3 gap-2.5 pt-2">
+                    <button onclick="pressVirtualKey('1')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">1</button>
+                    <button onclick="pressVirtualKey('2')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">2</button>
+                    <button onclick="pressVirtualKey('3')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">3</button>
+                    <button onclick="pressVirtualKey('4')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">4</button>
+                    <button onclick="pressVirtualKey('5')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">5</button>
+                    <button onclick="pressVirtualKey('6')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">6</button>
+                    <button onclick="pressVirtualKey('7')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">7</button>
+                    <button onclick="pressVirtualKey('8')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">8</button>
+                    <button onclick="pressVirtualKey('9')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">9</button>
+                    <button onclick="pressVirtualKey('Backspace')" class="bg-slate-800/60 hover:bg-slate-700/80 text-rose-400 font-bold py-3.5 rounded-xl transition active:scale-95 flex items-center justify-center"><i class="fa-solid fa-backspace"></i></button>
+                    <button onclick="pressVirtualKey('0')" class="bg-slate-800 hover:bg-slate-750 text-white font-bold py-3.5 rounded-xl text-lg transition active:scale-95 font-mono">0</button>
+                    <button onclick="submitAnswer()" class="bg-emerald-600 hover:bg-emerald-550 text-white font-bold py-3.5 rounded-xl transition active:scale-95 flex items-center justify-center"><i class="fa-solid fa-check"></i></button>
+                </div>
+            </div>
+
+            <!-- ECRAN 5 : COMPARAISON DES RÉSULTATS (SUCCÈS / ÉCHEC DU NIVEAU) -->
+            <div id="screen-feedback" class="hidden fade-in text-center py-6 space-y-6">
+                <div id="feedback-icon-box" class="inline-flex p-4 rounded-full text-5xl mb-2">
+                    <i class="fa-solid"></i>
+                </div>
+                <div class="space-y-1">
+                    <h3 id="feedback-title" class="text-2xl font-bold">Titre feedback</h3>
+                    <p id="feedback-desc" class="text-slate-400 text-sm">Description du feedback</p>
+                </div>
+
+                <div class="max-w-md mx-auto bg-slate-950/40 border border-slate-800 p-4 rounded-xl space-y-2 font-mono text-sm">
+                    <div class="flex justify-between border-b border-slate-900 pb-2">
+                        <span class="text-slate-500">Séquence générée :</span>
+                        <span id="feedback-expected" class="text-white font-bold tracking-wider">4 9 2</span>
+                    </div>
+                    <div class="flex justify-between pt-1">
+                        <span class="text-slate-500">Votre saisie :</span>
+                        <span id="feedback-actual" class="font-bold tracking-wider">4 9 1</span>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex justify-center gap-4">
+                    <button id="btn-feedback-action" onclick="proceedAfterFeedback()" class="px-6 py-2.5 text-xs font-bold rounded-lg transition flex items-center gap-2">
+                        Continuer
+                    </button>
+                </div>
+            </div>
+
+            <!-- ECRAN 6 : GAME OVER ET ANALYSE NEUROSCIENTIFIQUE FINALE -->
+            <div id="screen-gameover" class="hidden fade-in space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="inline-flex p-4 bg-rose-600/10 border border-rose-500/20 text-rose-400 rounded-full text-4xl mb-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                    </div>
+                    <h2 class="text-3xl font-extrabold text-white">Surcharge Cognitive Atteinte !</h2>
+                    <p class="text-slate-400 text-sm max-w-lg mx-auto">Votre mémoire de travail a atteint son seuil de saturation physiologique.</p>
+                </div>
+
+                <!-- Tableau de bord des statistiques de performance -->
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-xl mx-auto">
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 text-center">
+                        <span class="block text-xs text-slate-500 uppercase tracking-widest font-semibold mb-1">Capacité maximale</span>
+                        <span id="stat-max-digits" class="text-3xl font-black text-indigo-400 font-mono">6 chiffres</span>
+                    </div>
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 text-center">
+                        <span class="block text-xs text-slate-500 uppercase tracking-widest font-semibold mb-1">Score global</span>
+                        <span id="stat-score" class="text-3xl font-black text-emerald-400 font-mono">1 240 pts</span>
+                    </div>
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 text-center col-span-2 md:col-span-1">
+                        <span class="block text-xs text-slate-500 uppercase tracking-widest font-semibold mb-1">Évaluation</span>
+                        <span id="stat-vs-miller" class="text-base font-bold text-slate-300 flex items-center justify-center h-9">Mémoire standard</span>
+                    </div>
+                </div>
+
+                <!-- Analyse mnémonique pédagogique révisée -->
+                <div class="bg-slate-950/30 border border-slate-800/80 rounded-xl p-6 space-y-4 text-left">
+                    <h3 class="font-bold text-white text-base flex items-center gap-2">
+                        <i class="fa-solid fa-graduation-cap text-indigo-400"></i> 
+                        Que s'est-il passé dans votre cerveau ?
+                    </h3>
+                    <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+                        <p>
+                            Votre <strong>mémoire de travail</strong> agit comme un espace de stockage ultra-éphémère. Dès que vous tentez de mémoriser plus d'éléments que votre limite personnelle, le trop-plein d'informations sature ce système : c'est la <strong>surcharge cognitive</strong>.
+                        </p>
+                        
+                        <!-- Bloc "Le lien avec les automatismes" -->
+                        <div class="text-indigo-300 bg-indigo-950/40 p-4 rounded-xl border border-indigo-900/30 space-y-3">
+                            <h4 class="font-bold flex items-center gap-2 text-white text-sm">
+                                <i class="fa-solid fa-lightbulb text-amber-400 animate-pulse"></i>
+                                Le lien avec les automatismes en classe :
+                            </h4>
+                            <p class="text-xs">
+                                Imaginez la mémoire de travail de vos élèves comme un <strong>bureau encombré</strong> ne pouvant accueillir qu'un nombre restreint d'éléments à la fois.
+                            </p>
+                            <ul class="list-disc list-inside space-y-2 text-xs pl-2 text-slate-300">
+                                <li>
+                                    <strong class="text-rose-400">Sans automatisme :</strong> Effectuer un calcul basique (comme $7 \times 8$ ou appliquer une règle de pourcentage simple) réclame un effort actif. Cette tâche encombre lourdement le bureau. Il ne reste alors plus assez d'espace pour réfléchir à la logique globale du problème mathématique complexe.
+                                </li>
+                                <li>
+                                    <strong class="text-emerald-400">Avec automatisme :</strong> Le calcul est instantané, stocké sous forme de réflexe dans la mémoire à long terme. Il n'encombre <strong>aucun espace</strong> sur le bureau actif.
+                                </li>
+                            </ul>
+                            <p class="text-xs pt-2 border-t border-indigo-900/20 text-indigo-200">
+                                <strong>En conclusion :</strong> Entraîner régulièrement les automatismes permet d'optimiser l'espace disponible dans ce « bureau mental ». L'élève conserve ainsi 100 % de sa concentration pour déduire, conjecturer et résoudre des problèmes de haut niveau.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions de fin -->
+                <div class="pt-4 flex justify-center gap-4">
+                    <button onclick="restartGame()" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-550 text-white font-bold rounded-lg transition flex items-center gap-2 text-xs">
+                        <i class="fa-solid fa-rotate-left"></i> Recommencer le test
+                    </button>
+                    <button onclick="window.close()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-lg transition flex items-center gap-2 text-xs">
+                        Quitter l'activité
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Zone de statut globale en pied de page -->
+    <footer class="border-t border-slate-800/80 bg-slate-900/20 py-4 px-6">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+            <div>
+                <span>Activité ludique de formation pour l'accompagnement des enseignants</span>
+            </div>
+            <div class="flex gap-4">
+                <span><i class="fa-solid fa-circle text-emerald-500 mr-1.5 animate-pulse"></i>Mode Jeu Actif</span>
+                <span>Neurosciences de l'apprentissage</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Logique de jeu & Algorithmes -->
+    <script>
+        // --- ÉTATS DU JEU ---
+        let gameState = {
+            currentLevel: 5,        // Nombre de chiffres au niveau en cours
+            startDigits: 5,         // Configuration initiale de départ
+            digitDuration: 1200,    // Durée d'affichage de chaque chiffre (ms)
+            sequence: [],           // Tableau des chiffres à mémoriser
+            userInputs: [],         // Saisie de l'utilisateur
+            score: 0,               // Score accumulé
+            activeDigitIndex: 0,    // Indice du chiffre en cours d'affichage
+            timerId: null           // Stockage des timers d'intervalle/timeout
+        };
+
+        // --- SÉLECTION DES ÉCRANS ---
+        const screens = {
+            start: document.getElementById('screen-start'),
+            countdown: document.getElementById('screen-countdown'),
+            memorize: document.getElementById('screen-memorize'),
+            input: document.getElementById('screen-input'),
+            feedback: document.getElementById('screen-feedback'),
+            gameover: document.getElementById('screen-gameover')
+        };
+
+        function showScreen(screenKey) {
+            Object.keys(screens).forEach(key => {
+                if (key === screenKey) {
+                    screens[key].classList.remove('hidden');
+                } else {
+                    screens[key].classList.add('hidden');
+                }
+            });
+        }
+
+        // --- GÉNÉRATION DE SÉQUENCES ---
+        function generateSequence(length) {
+            const seq = [];
+            for (let i = 0; i < length; i++) {
+                // Générer un chiffre entre 0 et 9
+                seq.push(Math.floor(Math.random() * 10).toString());
+            }
+            return seq;
+        }
+
+        // --- INITIALISATION DU JEU ---
+        function startGame() {
+            // Lecture de la configuration utilisateur
+            gameState.startDigits = parseInt(document.getElementById('start-digits').value);
+            gameState.digitDuration = parseInt(document.getElementById('digit-duration').value);
+            
+            gameState.currentLevel = gameState.startDigits;
+            gameState.score = 0;
+            
+            startLevel();
+        }
+
+        function restartGame() {
+            clearTimers();
+            showScreen('start');
+        }
+
+        function clearTimers() {
+            if (gameState.timerId) {
+                clearTimeout(gameState.timerId);
+                clearInterval(gameState.timerId);
+                gameState.timerId = null;
+            }
+        }
+
+        // --- DÉROULEMENT DU NIVEAU ---
+        function startLevel() {
+            clearTimers();
+            gameState.sequence = generateSequence(gameState.currentLevel);
+            gameState.userInputs = [];
+            
+            // Écran de compte à rebours
+            document.getElementById('countdown-level-indicator').innerText = `DÉFI : SÉQUENCE DE ${gameState.currentLevel} CHIFFRES`;
+            showScreen('countdown');
+            
+            let countdownCount = 3;
+            const countdownNumberEl = document.getElementById('countdown-number');
+            countdownNumberEl.innerText = countdownCount;
+            
+            gameState.timerId = setInterval(() => {
+                countdownCount--;
+                if (countdownCount > 0) {
+                    countdownNumberEl.innerText = countdownCount;
+                } else {
+                    clearInterval(gameState.timerId);
+                    startMemorizePhase();
+                }
+            }, 800);
+        }
+
+        // Phase de Mémorisation (Affichage défilant)
+        function startMemorizePhase() {
+            showScreen('memorize');
+            
+            document.getElementById('mem-count').innerText = gameState.currentLevel;
+            document.getElementById('mem-speed-badge').innerText = `Vitesse : ${(gameState.digitDuration / 1000).toFixed(1)}s`;
+            
+            gameState.activeDigitIndex = 0;
+            displayNextDigit();
+        }
+
+        function displayNextDigit() {
+            const giantDigitEl = document.getElementById('giant-digit');
+            const progressEl = document.getElementById('memorize-progress');
+            
+            if (gameState.activeDigitIndex < gameState.sequence.length) {
+                // Étape 1 : Afficher le chiffre en cours de la séquence
+                const currentDigit = gameState.sequence[gameState.activeDigitIndex];
+                
+                // Effet flash de transition propre
+                giantDigitEl.classList.remove('scale-100', 'text-white');
+                giantDigitEl.classList.add('scale-75', 'text-indigo-400');
+                
+                setTimeout(() => {
+                    giantDigitEl.innerText = currentDigit;
+                    giantDigitEl.classList.remove('scale-75', 'text-indigo-400');
+                    giantDigitEl.classList.add('scale-100', 'text-white');
+                    
+                    // Gérer la barre de progression
+                    progressEl.style.width = '100%';
+                    setTimeout(() => {
+                        progressEl.style.transition = `width ${gameState.digitDuration - 100}ms linear`;
+                        progressEl.style.width = '0%';
+                    }, 50);
+                }, 50);
+
+                // Programmer le prochain chiffre ou la fin de l'affichage
+                gameState.timerId = setTimeout(() => {
+                    progressEl.style.transition = 'none';
+                    gameState.activeDigitIndex++;
+                    displayNextDigit();
+                }, gameState.digitDuration);
+                
+            } else {
+                // Fin de la séquence -> Passer à la saisie de l'utilisateur
+                giantDigitEl.innerText = "-";
+                startInputPhase();
+            }
+        }
+
+        // Phase de saisie
+        function startInputPhase() {
+            showScreen('input');
+            setupInputBoxes();
+            
+            // Focus automatique sur le premier élément pour la saisie clavier physique
+            focusDigitBox(0);
+        }
+
+        function setupInputBoxes() {
+            const container = document.getElementById('input-boxes-container');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < gameState.currentLevel; i++) {
+                const box = document.createElement('div');
+                box.className = "digit-box w-12 h-16 md:w-14 md:h-18 bg-slate-900 border-2 border-slate-700 rounded-xl flex items-center justify-center text-xl md:text-2xl font-black font-mono text-indigo-300";
+                box.id = `input-box-${i}`;
+                box.innerText = "";
+                container.appendChild(box);
+            }
+        }
+
+        // Saisie physique via le clavier de l'ordinateur
+        document.addEventListener('keydown', (e) => {
+            // Uniquement si l'écran de saisie est actif
+            if (screens.input.classList.contains('hidden')) return;
+
+            const activeIndex = gameState.userInputs.length;
+            
+            if (e.key >= '0' && e.key <= '9') {
+                if (activeIndex < gameState.currentLevel) {
+                    pressVirtualKey(e.key);
+                }
+            } else if (e.key === 'Backspace') {
+                pressVirtualKey('Backspace');
+            } else if (e.key === 'Enter') {
+                if (activeIndex === gameState.currentLevel) {
+                    submitAnswer();
+                }
+            }
+        });
+
+        function pressVirtualKey(key) {
+            const activeIndex = gameState.userInputs.length;
+            
+            if (key === 'Backspace') {
+                if (activeIndex > 0) {
+                    gameState.userInputs.pop();
+                    const prevBox = document.getElementById(`input-box-${activeIndex - 1}`);
+                    prevBox.innerText = "";
+                    prevBox.classList.remove('border-indigo-500');
+                    focusDigitBox(activeIndex - 1);
+                }
+            } else {
+                if (activeIndex < gameState.currentLevel) {
+                    gameState.userInputs.push(key);
+                    const currentBox = document.getElementById(`input-box-${activeIndex}`);
+                    currentBox.innerText = key;
+                    currentBox.classList.add('border-indigo-500');
+                    
+                    // Petite animation de rebond à la saisie
+                    currentBox.classList.add('scale-105');
+                    setTimeout(() => currentBox.classList.remove('scale-105'), 100);
+
+                    if (activeIndex + 1 < gameState.currentLevel) {
+                        focusDigitBox(activeIndex + 1);
+                    }
+                }
+            }
+        }
+
+        function focusDigitBox(index) {
+            // On réinitialise les styles de bordures des autres boîtes
+            for (let i = 0; i < gameState.currentLevel; i++) {
+                const box = document.getElementById(`input-box-${i}`);
+                if (box) {
+                    if (i === index) {
+                        box.classList.add('border-indigo-500', 'bg-slate-850');
+                    } else {
+                        box.classList.remove('border-indigo-500', 'bg-slate-850');
+                    }
+                }
+            }
+        }
+
+        // Validation de la réponse
+        function submitAnswer() {
+            if (gameState.userInputs.length < gameState.currentLevel) {
+                // Saisie incomplète, faire trembler la zone
+                const container = document.getElementById('input-boxes-container');
+                container.classList.add('animate-bounce');
+                setTimeout(() => container.classList.remove('animate-bounce'), 300);
+                return;
+            }
+
+            const isCorrect = checkUserAnswer();
+            showFeedback(isCorrect);
+        }
+
+        function checkUserAnswer() {
+            for (let i = 0; i < gameState.currentLevel; i++) {
+                if (gameState.userInputs[i] !== gameState.sequence[i]) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // Écran Feedback intermédiaire
+        function showFeedback(isCorrect) {
+            showScreen('feedback');
+            
+            const iconBox = document.getElementById('feedback-icon-box');
+            const icon = iconBox.querySelector('i');
+            const title = document.getElementById('feedback-title');
+            const desc = document.getElementById('feedback-desc');
+            const expectedEl = document.getElementById('feedback-expected');
+            const actualEl = document.getElementById('feedback-actual');
+            const actionBtn = document.getElementById('btn-feedback-action');
+
+            expectedEl.innerText = gameState.sequence.join(' ');
+            actualEl.innerText = gameState.userInputs.join(' ');
+
+            if (isCorrect) {
+                // Succès du niveau
+                iconBox.className = "inline-flex p-4 rounded-full text-5xl mb-2 bg-emerald-600/10 text-emerald-400 border border-emerald-500/20";
+                icon.className = "fa-solid fa-circle-check";
+                title.innerText = "Séquence Parfaite !";
+                title.className = "text-2xl font-bold text-emerald-400";
+                desc.innerText = "Votre mémoire de travail tient le coup. Prêt à passer au niveau supérieur ?";
+                
+                // Attribution du score
+                const levelPoints = gameState.currentLevel * 100;
+                gameState.score += levelPoints;
+                
+                actionBtn.className = "px-6 py-2.5 bg-emerald-600 hover:bg-emerald-550 text-white font-bold rounded-lg transition flex items-center gap-2 text-xs";
+                actionBtn.innerHTML = `Niveau Suivant (+1 chiffre) <i class="fa-solid fa-arrow-right"></i>`;
+                actionBtn.onclick = () => {
+                    gameState.currentLevel++;
+                    startLevel();
+                };
+            } else {
+                // Échec du niveau -> Fin de partie
+                iconBox.className = "inline-flex p-4 rounded-full text-5xl mb-2 bg-rose-600/10 text-rose-400 border border-rose-500/20";
+                icon.className = "fa-solid fa-circle-xmark";
+                title.innerText = "Limite atteinte !";
+                title.className = "text-2xl font-bold text-rose-400";
+                desc.innerText = "Vous avez commis une erreur dans la restitution.";
+
+                actionBtn.className = "px-6 py-2.5 bg-indigo-600 hover:bg-indigo-550 text-white font-bold rounded-lg transition flex items-center gap-2 text-xs";
+                actionBtn.innerHTML = `Voir l'analyse cognitive <i class="fa-solid fa-chart-bar"></i>`;
+                actionBtn.onclick = () => {
+                    showGameOver();
+                };
+            }
+        }
+
+        // Écran Game Over et Analyse Neuroscientifique
+        function showGameOver() {
+            showScreen('gameover');
+            
+            // Calculs et affichage des statistiques
+            const maxDigitsAchieved = gameState.currentLevel - 1;
+            const maxDigitsEl = document.getElementById('stat-max-digits');
+            const scoreEl = document.getElementById('stat-score');
+            const vsMillerEl = document.getElementById('stat-vs-miller');
+
+            maxDigitsEl.innerText = `${maxDigitsAchieved} chiffres`;
+            scoreEl.innerText = `${gameState.score} pts`;
+
+            // Évaluation de la limite de mémorisation
+            if (maxDigitsAchieved < 5) {
+                vsMillerEl.innerText = "Capacité modeste (<5)";
+                vsMillerEl.className = "text-sm font-bold text-amber-400 flex items-center justify-center h-9";
+            } else if (maxDigitsAchieved >= 5 && maxDigitsAchieved <= 8) {
+                vsMillerEl.innerText = "Capacité standard (5 à 8)";
+                vsMillerEl.className = "text-sm font-bold text-emerald-400 flex items-center justify-center h-9";
+            } else {
+                vsMillerEl.innerText = "Excellente mémoire (9+)";
+                vsMillerEl.className = "text-sm font-bold text-indigo-400 flex items-center justify-center h-9";
+            }
+        }
+    </script>
+</body>
+</html>
